@@ -1,0 +1,52 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id           String     @id @default(uuid())
+  email        String     @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime   @default(now())
+  analyses     Analysis[]
+  auditLogs    AuditLog[]
+
+  @@map("users")
+}
+
+model Analysis {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  inputPreview String
+  score        Int
+  riskLevel    String
+  confidence   Float
+  engineMode   String
+  report       Json
+  createdAt    DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@map("analyses")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  action     String
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  analysisId String?
+  engineMode String?
+  score      Int?
+  ip         String?
+  timestamp  DateTime @default(now())
+
+  @@index([userId, timestamp])
+  @@map("audit_logs")
+}
