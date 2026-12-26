@@ -1,31 +1,37 @@
-import { verifyJwt } from '../utils/auth.js';
+import { auth } from '../lib/auth.js';
 
-function extractBearerToken(req) {
-  const header = req.headers?.authorization || '';
-  if (!header.startsWith('Bearer ')) return null;
-  return header.slice(7).trim();
+export async function attachUserOptional(req, _res, next) {
+  try {
+    const session = await auth.api.getSession({
+      headers: req.headers,
+    });
+
+    req.user = session?.user || null;
+    req.session = session?.session || null;
+
+    next();
+  } catch (error) {
+    next(error);
+  }
 }
 
-export function attachUserOptional(req, _res, next) {
-  const token = extractBearerToken(req);
-  if (token) {
-    const payload = verifyJwt(token);
-    if (payload) {
-      req.user = payload;
+export async function requireAuth(req, res, next) {
+  try {
+    const session = await auth.api.getSession({
+      headers: req.headers,
+    });
+
+    if (!session?.user) {
+      return res.status(401).json({
+        error: 'Authentication required',
+      });
     }
-  }
-  next();
-}
 
-export function requireAuth(req, res, next) {
-  const token = extractBearerToken(req);
-  if (!token) {
-    return res.status(401).json({ error: 'Authentication required' });
+    req.user = session.user;
+    req.session = session.session;
+
+    next();
+  } catch (error) {
+    next(error);
   }
-  const payload = verifyJwt(token);
-  if (!payload) {
-    return res.status(401).json({ error: 'Invalid or expired token' });
-  }
-  req.user = payload;
-  next();
 }

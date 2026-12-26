@@ -1,19 +1,31 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from "@prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
 
 const globalForPrisma = globalThis;
 
-export const prisma =
-  globalForPrisma.__prisma ||
-  new PrismaClient({
-    log: process.env.NODE_ENV === 'development' ? ['warn', 'error'] : ['error'],
+function createPrismaClient() {
+  const adapter = new PrismaPg({
+    connectionString: process.env.DATABASE_URL,
+    ssl: {
+      rejectUnauthorized: false,
+    },
   });
 
-if (process.env.NODE_ENV !== 'production') {
+  return new PrismaClient({
+    adapter,
+    log: process.env.NODE_ENV === "development" ? ["warn", "error"] : ["error"],
+  });
+}
+
+export const prisma = globalForPrisma.__prisma || createPrismaClient();
+
+if (process.env.NODE_ENV !== "production") {
   globalForPrisma.__prisma = prisma;
 }
 
 export async function initDatabase() {
   await prisma.$connect();
+  console.log("Database connected successfully");
   return prisma;
 }
 
@@ -35,7 +47,7 @@ export async function appendAuditLog({
       userId,
       analysisId,
       engineMode,
-      score: typeof score === 'number' ? Math.round(score) : null,
+      score: typeof score === "number" ? Math.round(score) : null,
       ip: ip ? String(ip) : null,
     },
   });
