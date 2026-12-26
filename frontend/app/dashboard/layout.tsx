@@ -15,6 +15,8 @@ import {
   Bell,
   User,
   Settings,
+  Heart,
+  QrCode,
 } from "lucide-react"
 
 const navigation = [
@@ -28,15 +30,16 @@ const navigation = [
         icon: ScanSearch,
       },
       { label: "URL Scanner", href: "/dashboard/url-scanner", icon: Link2 },
-      {
-        label: "Screenshot Analysis",
-        href: "/dashboard/screenshot-analysis",
-        icon: ImageIcon,
-      },
+
       {
         label: "Digital Footprint",
         href: "/dashboard/digital-footprint",
         icon: Globe,
+      },
+      {
+        label: "QR Code Analysis",
+        href: "/dashboard/qr-analysis",
+        icon: QrCode,
       },
       { label: "Analysis History", href: "/dashboard/history", icon: History },
       { label: "Reports", href: "/dashboard/reports", icon: FileText },
@@ -48,6 +51,11 @@ const navigation = [
     items: [
       { label: "Profile", href: "/dashboard/profile", icon: User },
       { label: "Settings", href: "/dashboard/settings", icon: Settings },
+      {
+        label: "Donate",
+        href: "/donate",
+        icon: Heart,
+      },
     ],
   },
 ]

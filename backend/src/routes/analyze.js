@@ -66,6 +66,7 @@ function parseMetadata(rawMeta) {
 
 // POST /api/analyze
 // Authentication is optional. Logged-in users have their analyses saved.
+
 router.post(
   "/analyze",
   attachUserOptional,
@@ -83,10 +84,48 @@ router.post(
 
       const screenshot = req.file || null;
 
+      // Validate submission.
       if (!text && providedUrls.length === 0 && !screenshot) {
         return res.status(400).json({
           error:
             "Empty submission: provide at least one of text, urls, or screenshot.",
+        });
+      }
+
+      // Validate and normalize submitted URLs.
+      const normalizedUrls = [];
+
+      for (const value of providedUrls) {
+        try {
+          const candidate = /^https?:\/\//i.test(value)
+            ? value
+            : `https://${value}`;
+
+          const parsed = new URL(candidate);
+
+          if (
+            !["http:", "https:"].includes(parsed.protocol) ||
+            !parsed.hostname.includes(".") ||
+            parsed.username ||
+            parsed.password
+          ) {
+            continue;
+          }
+
+          normalizedUrls.push(parsed.href);
+        } catch {
+          // Ignore invalid URL entries.
+        }
+      }
+
+      if (
+        providedUrls.length > 0 &&
+        normalizedUrls.length === 0 &&
+        !text &&
+        !screenshot
+      ) {
+        return res.status(400).json({
+          error: "No valid HTTP or HTTPS URLs were submitted.",
         });
       }
 
@@ -95,30 +134,42 @@ router.post(
           ? ["true", "1", "yes", "on"].includes(
               String(req.body.footprintEnabled).toLowerCase(),
             )
-          : env.footprintEnabled;
+          : process.env.FOOTPRINT_ENABLED;
 
-      // 1. Local heuristic and URL analysis.
+      // 1. Local heuristic analysis.
       const localReport = analyzeLocally({
         text,
-        urls: providedUrls,
+        urls: normalizedUrls,
         sender,
       });
 
-      const allUrls = extractUrls(
-        `${text} ${localReport.extractedUrls.join(" ")}`,
-        providedUrls,
-      );
+      // 2. Collect all URLs.
+      const allUrls = [
+        ...new Set([
+          ...normalizedUrls,
+          ...extractUrls(
+            `${text} ${(localReport.extractedUrls || []).join(" ")}`,
+            normalizedUrls,
+          ),
+        ]),
+      ];
 
-      // 2. Optional footprint analysis.
+      // 3. Optional digital footprint analysis.
       const footprintReport = await analyzeFootprints({
         urls: allUrls,
         sender,
         enabled: footprintOptIn,
       });
 
-      // 3. Gemini multimodal analysis.
+      // 4. Gemini analysis.
+      const geminiText =
+        text ||
+        (allUrls.length > 0
+          ? "Analyze the submitted website URLs for phishing, malicious activity, and suspicious indicators. Base conclusions on available evidence and do not assume an unverified URL is safe."
+          : "");
+
       const geminiReport = await analyzeWithGemini({
-        text,
+        text: geminiText,
         urls: allUrls,
         localSummary: {
           score: localReport.score,
@@ -130,7 +181,7 @@ router.post(
         screenshotMimeType: screenshot?.mimetype || "image/png",
       });
 
-      // 4. OCR fallback.
+      // 5. OCR fallback.
       let extractedText = text;
 
       if (screenshot && !geminiReport) {
@@ -150,29 +201,29 @@ router.post(
             .trim() || geminiReport.extractedText;
       }
 
-      // 5. Merge analysis reports.
+      // 6. Merge analysis reports.
       const merged = mergeAnalysisReports({
         localReport,
         geminiReport,
         footprintReport,
         extractedText,
-        providedUrls,
+        providedUrls: allUrls,
       });
 
+      // 7. Generate analysis ID.
       let recordId = crypto.randomUUID();
       let createdAt = new Date().toISOString();
 
-      // Better Auth user ID.
       const userId = req.user?.id || null;
 
-      // Save analysis for authenticated users.
+      // 8. Save authenticated user's analysis.
       if (userId) {
         const created = await prisma.analysis.create({
           data: {
             id: recordId,
             userId,
             inputPreview: redactSensitiveDigits(
-              extractedText || providedUrls.join(", ") || "[screenshot]",
+              extractedText || allUrls.join(", ") || "[screenshot]",
             ).slice(0, 240),
             score: merged.score,
             riskLevel: merged.riskLevel,
@@ -186,7 +237,7 @@ router.post(
         createdAt = created.createdAt.toISOString();
       }
 
-      // Audit log.
+      // 9. Audit log.
       await appendAuditLog({
         action: "analysis.run",
         userId,
@@ -196,6 +247,7 @@ router.post(
         ip: req.ip,
       });
 
+      // 10. Return result.
       return res.status(200).json({
         id: recordId,
         createdAt,

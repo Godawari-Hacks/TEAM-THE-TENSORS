@@ -1,5 +1,4 @@
-
-import Link from "next/link";
+import Link from "next/link"
 import {
   ShieldCheck,
   ScanEye,
@@ -12,8 +11,9 @@ import {
   Activity,
   CheckCircle2,
   Menu,
-} from "lucide-react";
-import { DottedGlowBackground } from "@/components/ui/dotted-glow-background";
+} from "lucide-react"
+import { DottedGlowBackground } from "@/components/ui/dotted-glow-background"
+import Image from "next/image"
 
 const features = [
   {
@@ -44,7 +44,7 @@ const features = [
     description:
       "Get actionable guidance, organize digital evidence and learn how to respond when cyber threats occur.",
   },
-];
+]
 
 const steps = [
   {
@@ -71,21 +71,20 @@ const steps = [
     description:
       "Get personalized recommendations to strengthen your digital safety.",
   },
-];
+]
 
 export default function Home() {
   return (
     <main className="min-h-screen overflow-hidden bg-background text-foreground selection:bg-primary/30">
-
       {/* NAVIGATION */}
       <nav className="relative z-50 border-b border-border">
         <div className="mx-auto flex max-w-[1300px] items-center justify-between px-6 py-5 lg:px-10">
           <Link href="/" className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-primary/20 bg-primary/10">
-              <ShieldCheck className="h-6 w-6 text-primary" />
+              <Image src="/alt.jpeg" alt="SAJAG Logo" width={40} height={40} />
             </div>
             <div>
-              <h1 className="text-xl font-bold tracking-[0.15em]">SAJAG</h1>
+              <h1 className="text-xl font-bold tracking-[0.15em]">SURAKXIT</h1>
               <p className="text-[9px] tracking-[0.25em] text-muted-foreground">
                 DIGITAL SAFETY ECOSYSTEM
               </p>
@@ -99,10 +98,16 @@ export default function Home() {
             <Link href="#features" className="transition hover:text-foreground">
               Features
             </Link>
-            <Link href="#how-it-works" className="transition hover:text-foreground">
+            <Link
+              href="#how-it-works"
+              className="transition hover:text-foreground"
+            >
               How it works
             </Link>
-            <Link href="#national-impact" className="transition hover:text-foreground">
+            <Link
+              href="#national-impact"
+              className="transition hover:text-foreground"
+            >
               Our Vision
             </Link>
           </div>
@@ -152,7 +157,6 @@ export default function Home() {
         />
 
         <div className="relative z-10 grid w-full items-center gap-16 px-6 py-24 md:px-12 lg:grid-cols-2 lg:px-20 lg:py-36">
-
           <div className="flex flex-col items-start">
             <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/[0.07] px-4 py-2">
               <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
@@ -161,7 +165,7 @@ export default function Home() {
               </span>
             </div>
 
-            <h2 className="max-w-2xl text-5xl font-bold leading-[1.12] tracking-tight sm:text-6xl lg:text-7xl">
+            <h2 className="max-w-2xl text-5xl leading-[1.12] font-bold tracking-tight sm:text-6xl lg:text-7xl">
               Your Digital World.
               <span className="mt-2 block bg-gradient-to-r from-primary via-cyan-400 to-teal-400 bg-clip-text text-transparent">
                 Your Safety.
@@ -171,8 +175,8 @@ export default function Home() {
 
             <p className="mt-8 max-w-xl text-base leading-8 text-muted-foreground sm:text-lg">
               Understand your digital exposure, detect online threats, and
-              protect your digital identity with intelligent security
-              designed for everyone.
+              protect your digital identity with intelligent security designed
+              for everyone.
             </p>
 
             <div className="mt-10 flex flex-wrap gap-4">
@@ -292,20 +296,18 @@ export default function Home() {
       {/* INTRODUCTION */}
       <section className="border-y border-border bg-card px-6 py-20">
         <div className="mx-auto max-w-4xl text-center">
-          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-primary">
+          <p className="text-xs font-semibold tracking-[0.25em] text-primary uppercase">
             WHY SAJAG?
           </p>
           <h2 className="mt-5 text-3xl font-bold tracking-tight sm:text-4xl">
             Digital threats are evolving.
-            <span className="text-primary">
-              {" "}Your protection should too.
-            </span>
+            <span className="text-primary"> Your protection should too.</span>
           </h2>
           <p className="mx-auto mt-6 max-w-2xl text-base leading-8 text-muted-foreground">
-            From suspicious messages to exposed personal information,
-            digital risks are not always easy to recognize. SAJAG brings
-            awareness, threat detection and personalized protection together
-            in one accessible platform.
+            From suspicious messages to exposed personal information, digital
+            risks are not always easy to recognize. SAJAG brings awareness,
+            threat detection and personalized protection together in one
+            accessible platform.
           </p>
         </div>
       </section>
@@ -316,7 +318,7 @@ export default function Home() {
         className="mx-auto max-w-[1300px] px-6 py-24 lg:px-10"
       >
         <div className="max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-primary">
+          <p className="text-xs font-semibold tracking-[0.25em] text-primary uppercase">
             OUR CAPABILITIES
           </p>
           <h2 className="mt-5 text-3xl font-bold sm:text-5xl">
@@ -324,8 +326,8 @@ export default function Home() {
             <span className="text-primary"> digital protection.</span>
           </h2>
           <p className="mt-5 leading-8 text-muted-foreground">
-            A connected ecosystem that helps you understand, detect,
-            prevent and respond to digital threats.
+            A connected ecosystem that helps you understand, detect, prevent and
+            respond to digital threats.
           </p>
         </div>
 
@@ -362,7 +364,7 @@ export default function Home() {
       >
         <div className="mx-auto max-w-[1300px]">
           <div className="text-center">
-            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-primary">
+            <p className="text-xs font-semibold tracking-[0.25em] text-primary uppercase">
               SIMPLE. SMART. PROACTIVE.
             </p>
             <h2 className="mt-5 text-3xl font-bold sm:text-5xl">
@@ -392,12 +394,12 @@ export default function Home() {
         id="national-impact"
         className="relative overflow-hidden px-6 py-28"
       >
-        <div className="absolute left-1/2 top-1/2 h-80 w-80 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/10 blur-[120px]" />
+        <div className="absolute top-1/2 left-1/2 h-80 w-80 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/10 blur-[120px]" />
         <div className="relative mx-auto max-w-4xl text-center">
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-primary/20 bg-primary/10">
             <Globe2 className="h-8 w-8 text-primary" />
           </div>
-          <p className="mt-8 text-xs font-semibold uppercase tracking-[0.25em] text-primary">
+          <p className="mt-8 text-xs font-semibold tracking-[0.25em] text-primary uppercase">
             A SAFER DIGITAL NEPAL
           </p>
           <h2 className="mt-5 text-3xl font-bold sm:text-5xl">
@@ -407,10 +409,10 @@ export default function Home() {
             </span>
           </h2>
           <p className="mx-auto mt-7 max-w-2xl text-base leading-8 text-muted-foreground">
-            SAJAG envisions a safer digital Nepal through individual
-            protection and privacy-preserving collective threat intelligence.
-            Validated and anonymized threat patterns can help communities
-            become more aware of emerging cyber risks.
+            SAJAG envisions a safer digital Nepal through individual protection
+            and privacy-preserving collective threat intelligence. Validated and
+            anonymized threat patterns can help communities become more aware of
+            emerging cyber risks.
           </p>
           <Link
             href="/signup"
@@ -430,8 +432,8 @@ export default function Home() {
             Take control of your digital safety.
           </h2>
           <p className="mx-auto mt-5 max-w-xl text-sm leading-7 text-muted-foreground">
-            Start understanding your digital exposure and make smarter
-            decisions about your online security.
+            Start understanding your digital exposure and make smarter decisions
+            about your online security.
           </p>
           <Link
             href="/signup"
@@ -447,13 +449,12 @@ export default function Home() {
         <div className="mx-auto flex max-w-[1300px] flex-col justify-between gap-8 md:flex-row md:items-center">
           <div>
             <Link href="/" className="flex items-center gap-3">
-              <ShieldCheck className="h-7 w-7 text-primary" />
-              <span className="text-xl font-bold tracking-[0.15em]">
-                SAJAG
-              </span>
+              <Image src="/alt.jpeg" alt="SAJAG Logo" width={40} height={40} />
+              <span className="text-xl font-bold tracking-[0.15em]">SURAKXIT</span>
             </Link>
             <p className="mt-3 text-xs text-muted-foreground">
-              Know Your Exposure. Detect Your Threats. Protect Your Digital Life.
+              Know Your Exposure. Detect Your Threats. Protect Your Digital
+              Life.
             </p>
           </div>
 
@@ -473,10 +474,10 @@ export default function Home() {
           </div>
         </div>
         <div className="mx-auto mt-10 max-w-[1300px] border-t border-border pt-6 text-center text-xs text-muted-foreground">
-          © {new Date().getFullYear()} SAJAG. Building a safer digital future for Nepal.
+          © {new Date().getFullYear()} SAJAG. Building a safer digital future
+          for Nepal.
         </div>
       </footer>
     </main>
-  );
+  )
 }
-  

@@ -175,7 +175,7 @@ export default function DashboardPage() {
       <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <p className="text-xs font-bold tracking-[0.2em] text-primary uppercase">
-            SAJAG / Workspace
+            SURAKXIT / Workspace
           </p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
             Overview
