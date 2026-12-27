@@ -8,14 +8,14 @@ export default function SignupPage() {
       <div className="w-full max-w-md">
         <Link href="/" className="mb-10 flex items-center justify-center gap-3">
           <ShieldCheck className="h-9 w-9 text-primary" />
-          <span className="text-2xl font-bold tracking-[0.15em]">SAJAG</span>
+          <span className="text-2xl font-bold tracking-[0.15em]">SURAKXIT</span>
         </Link>
 
         <div className="rounded-3xl border border-border bg-card p-8 shadow-xl sm:p-10">
           <div className="mb-8 text-center">
             <h1 className="text-2xl font-bold">Create your account</h1>
             <p className="mt-3 text-sm leading-6 text-muted-foreground">
-              Join SAJAG and take control of your digital safety.
+              Join SURAKXIT and take control of your digital safety.
             </p>
           </div>
 

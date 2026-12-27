@@ -81,7 +81,7 @@ export default function Home() {
         <div className="mx-auto flex max-w-[1300px] items-center justify-between px-6 py-5 lg:px-10">
           <Link href="/" className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-primary/20 bg-primary/10">
-              <Image src="/alt.jpeg" alt="SAJAG Logo" width={40} height={40} />
+              <Image src="/alt.jpeg" alt="SURAKXIT Logo" width={40} height={40} />
             </div>
             <div>
               <h1 className="text-xl font-bold tracking-[0.15em]">SURAKXIT</h1>
@@ -192,7 +192,7 @@ export default function Home() {
                 href="#features"
                 className="rounded-xl border border-border bg-card/50 px-7 py-4 text-sm font-semibold text-foreground transition hover:border-primary/40 hover:bg-accent"
               >
-                Explore SAJAG
+                Explore SURAKXIT
               </Link>
             </div>
 
@@ -220,7 +220,7 @@ export default function Home() {
               <div className="flex items-center justify-between border-b border-border pb-5">
                 <div>
                   <p className="text-xs text-muted-foreground">
-                    SAJAG SECURITY
+                    SURAKXIT SECURITY
                   </p>
                   <h3 className="mt-1 text-lg font-semibold">
                     Your Safety Overview
@@ -297,7 +297,7 @@ export default function Home() {
       <section className="border-y border-border bg-card px-6 py-20">
         <div className="mx-auto max-w-4xl text-center">
           <p className="text-xs font-semibold tracking-[0.25em] text-primary uppercase">
-            WHY SAJAG?
+            WHY SURAKXIT?
           </p>
           <h2 className="mt-5 text-3xl font-bold tracking-tight sm:text-4xl">
             Digital threats are evolving.
@@ -305,7 +305,7 @@ export default function Home() {
           </h2>
           <p className="mx-auto mt-6 max-w-2xl text-base leading-8 text-muted-foreground">
             From suspicious messages to exposed personal information, digital
-            risks are not always easy to recognize. SAJAG brings awareness,
+            risks are not always easy to recognize. SURAKXIT brings awareness,
             threat detection and personalized protection together in one
             accessible platform.
           </p>
@@ -409,7 +409,7 @@ export default function Home() {
             </span>
           </h2>
           <p className="mx-auto mt-7 max-w-2xl text-base leading-8 text-muted-foreground">
-            SAJAG envisions a safer digital Nepal through individual protection
+            SURAKXIT envisions a safer digital Nepal through individual protection
             and privacy-preserving collective threat intelligence. Validated and
             anonymized threat patterns can help communities become more aware of
             emerging cyber risks.
@@ -449,7 +449,7 @@ export default function Home() {
         <div className="mx-auto flex max-w-[1300px] flex-col justify-between gap-8 md:flex-row md:items-center">
           <div>
             <Link href="/" className="flex items-center gap-3">
-              <Image src="/alt.jpeg" alt="SAJAG Logo" width={40} height={40} />
+              <Image src="/alt.jpeg" alt="SURAKXIT Logo" width={40} height={40} />
               <span className="text-xl font-bold tracking-[0.15em]">SURAKXIT</span>
             </Link>
             <p className="mt-3 text-xs text-muted-foreground">
@@ -474,7 +474,7 @@ export default function Home() {
           </div>
         </div>
         <div className="mx-auto mt-10 max-w-[1300px] border-t border-border pt-6 text-center text-xs text-muted-foreground">
-          © {new Date().getFullYear()} SAJAG. Building a safer digital future
+          © {new Date().getFullYear()} SURAKXIT. Building a safer digital future
           for Nepal.
         </div>
       </footer>

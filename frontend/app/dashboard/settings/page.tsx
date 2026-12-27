@@ -29,7 +29,7 @@ const DEFAULT_PREFERENCES: Preferences = {
   accountActivity: false,
 }
 
-const STORAGE_KEY = "sajag-notification-preferences"
+const STORAGE_KEY = "SURAKXIT-notification-preferences"
 
 export default function SettingsPage() {
   const { theme, setTheme, resolvedTheme } = useTheme()
@@ -133,7 +133,7 @@ export default function SettingsPage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Settings</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Customize your SAJAG experience and preferences.
+          Customize your SURAKXIT experience and preferences.
         </p>
       </div>
 
@@ -146,7 +146,7 @@ export default function SettingsPage() {
           <div>
             <h2 className="font-semibold">Appearance</h2>
             <p className="text-sm text-muted-foreground">
-              Choose how SAJAG looks on your device.
+              Choose how SURAKXIT looks on your device.
             </p>
           </div>
         </div>

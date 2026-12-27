@@ -114,7 +114,7 @@ function requestPage(url, address) {
       path: `${url.pathname}${url.search}`,
       method: "GET",
       headers: {
-        "User-Agent": "SAJAG-PrivacyScanner/1.0",
+        "User-Agent": "SURAKXIT-PrivacyScanner/1.0",
         Accept: "text/html",
         "Accept-Encoding": "identity",
         Connection: "close",

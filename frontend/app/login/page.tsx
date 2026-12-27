@@ -8,14 +8,14 @@ export default function LoginPage() {
       <div className="w-full max-w-md">
         <Link href="/" className="mb-10 flex items-center justify-center gap-3">
           <ShieldCheck className="h-9 w-9 text-primary" />
-          <span className="text-2xl font-bold tracking-[0.15em]">SAJAG</span>
+          <span className="text-2xl font-bold tracking-[0.15em]">SURAKXIT</span>
         </Link>
 
         <div className="rounded-3xl border border-border bg-card p-8 shadow-xl sm:p-10">
           <div className="mb-8 text-center">
             <h1 className="text-2xl font-bold">Welcome back</h1>
             <p className="mt-3 text-sm leading-6 text-muted-foreground">
-              Sign in to your SAJAG account to protect your digital life.
+              Sign in to your SURAKXIT account to protect your digital life.
             </p>
           </div>
 
@@ -27,7 +27,7 @@ export default function LoginPage() {
         </div>
 
         <p className="mt-6 text-center text-sm text-muted-foreground">
-          New to SAJAG?{" "}
+          New to SURAKXIT?{" "}
           <Link
             href="/signup"
             className="font-semibold text-primary hover:underline"

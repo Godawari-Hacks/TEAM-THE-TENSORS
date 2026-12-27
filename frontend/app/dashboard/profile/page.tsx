@@ -104,7 +104,7 @@ export default function ProfilePage() {
           <ShieldCheck className="mx-auto mb-4 h-10 w-10 text-muted-foreground" />
           <h2 className="text-xl font-semibold">Sign in required</h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            Sign in to view and manage your SAJAG profile.
+            Sign in to view and manage your SURAKXIT profile.
           </p>
           <a
             href="/"
@@ -122,7 +122,7 @@ export default function ProfilePage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight">My Profile</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Manage your personal information and SAJAG account.
+          Manage your personal information and SURAKXIT account.
         </p>
       </div>
 
@@ -154,7 +154,7 @@ export default function ProfilePage() {
 
           <div className="min-w-0 flex-1">
             <h2 className="text-xl font-semibold">
-              {user.name || "SAJAG User"}
+              {user.name || "SURAKXIT User"}
             </h2>
             <p className="mt-1 text-sm break-all text-muted-foreground">
               {user.email}
@@ -292,7 +292,7 @@ export default function ProfilePage() {
           <div>
             <h2 className="font-semibold">Sign out</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Sign out of your SAJAG account on this device.
+              Sign out of your SURAKXIT account on this device.
             </p>
           </div>
 

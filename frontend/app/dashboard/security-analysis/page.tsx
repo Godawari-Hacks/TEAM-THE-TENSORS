@@ -179,7 +179,7 @@ export default function SecurityAnalysisPage() {
         <h1 className="text-3xl font-bold tracking-tight">Security Analysis</h1>
 
         <p className="mt-2 text-muted-foreground">
-          Analyze suspicious messages and screenshots using SAJAG's AI-powered
+          Analyze suspicious messages and screenshots using SURAKXIT's AI-powered
           threat detection engine.
         </p>
       </div>
@@ -377,7 +377,7 @@ export default function SecurityAnalysisPage() {
           <Brain className="mx-auto mb-4 h-9 w-9 animate-pulse text-primary" />
           <h3 className="font-semibold">AI Analysis in Progress</h3>
           <p className="mt-2 text-sm text-muted-foreground">
-            SAJAG is examining the submitted content for potential threats.
+            SURAKXIT is examining the submitted content for potential threats.
           </p>
         </div>
       )}

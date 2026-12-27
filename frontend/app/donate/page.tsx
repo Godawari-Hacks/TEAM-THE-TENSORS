@@ -29,7 +29,7 @@ export default function DonatePage() {
           </div>
 
           <p className="mb-2 text-sm font-semibold tracking-widest text-primary uppercase">
-            Support SAJAG
+            Support SURAKXIT
           </p>
 
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
@@ -37,7 +37,7 @@ export default function DonatePage() {
           </h1>
 
           <p className="mx-auto mt-4 max-w-xl text-muted-foreground">
-            SAJAG is built to help people identify online threats and protect
+            SURAKXIT is built to help people identify online threats and protect
             their digital privacy. Your voluntary contribution helps us maintain
             and improve the platform.
           </p>
@@ -53,7 +53,7 @@ export default function DonatePage() {
             <div className="w-full rounded-2xl border bg-white p-4">
               <Image
                 src="/esewa2.jpg"
-                alt="SAJAG eSewa donation QR code"
+                alt="SURAKXIT eSewa donation QR code"
                 width={400}
                 height={400}
                 priority
@@ -95,11 +95,11 @@ export default function DonatePage() {
           <div className="flex items-start gap-3">
             <CheckCircle2 className="mt-1 h-5 w-5 shrink-0 text-green-600" />
             <div>
-              <h3 className="font-semibold">SAJAG will always be free</h3>
+              <h3 className="font-semibold">SURAKXIT will always be free</h3>
               <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
                 Donations are entirely optional. You do not need to donate to
                 access security analysis, URL scanning, digital footprint
-                analysis, reports, or any other SAJAG feature.
+                analysis, reports, or any other SURAKXIT feature.
               </p>
             </div>
           </div>

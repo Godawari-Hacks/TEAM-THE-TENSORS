@@ -1,96 +1,134 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import jsQR from "jsqr"
 import {
-  QrCode,
-  Upload,
-  ShieldCheck,
-  ShieldAlert,
-  AlertTriangle,
-  CheckCircle2,
-  Copy,
-  RefreshCw,
-  Loader2,
-  Link2,
-  FileText,
   Camera,
-  X,
-  ScanLine,
+  CheckCircle2,
+  Clock,
   ExternalLink,
+  FileImage,
+  Loader2,
+  QrCode,
+  RefreshCw,
+  ShieldAlert,
+  ShieldCheck,
+  Upload,
+  X,
 } from "lucide-react"
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000"
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024
+type ScanMethod = "Camera" | "Image Upload"
 
-type Finding = {
-  name?: string
-  title?: string
+type Indicator = {
+  type?: string
+  category?: string
   severity?: string
+  title?: string
   description?: string
   evidence?: string
+  explanation?: string
   recommendation?: string
-}
-
-type AnalysisReport = {
-  score?: number
-  riskLevel?: string
-  confidence?: number
-  summary?: string
-  indicators?: Finding[]
-  recommendedActions?: string[]
-  limitations?: string[]
-  engineMode?: string
-  extractedUrl?: string
   [key: string]: unknown
 }
 
-function isWebUrl(value: string) {
-  try {
-    const url = new URL(value.trim())
-    return url.protocol === "http:" || url.protocol === "https:"
-  } catch {
-    return false
-  }
+type AnalysisReport = {
+  analysisType?: string
+  analysisId?: string
+  scanMethod?: ScanMethod
+  analyzedAt?: string
+  extractedUrl?: string
+  score?: number
+  riskLevel?: string
+  confidence?: number
+  uncertainty?: number
+  engineMode?: string
+  modelUsed?: string
+  summary?: string
+  indicators?: Indicator[]
+  recommendedActions?: (string | Record<string, unknown>)[]
+  limitations?: (string | Record<string, unknown>)[]
+  disclaimer?: string
 }
 
-function riskClass(risk?: string) {
-  switch (risk?.toLowerCase()) {
+function readable(value: unknown): string {
+  if (typeof value === "string") return value
+  if (typeof value === "number") return String(value)
+
+  if (value && typeof value === "object") {
+    const item = value as Record<string, unknown>
+
+    for (const key of [
+      "title",
+      "description",
+      "message",
+      "recommendation",
+      "action",
+      "text",
+    ]) {
+      if (typeof item[key] === "string") return item[key] as string
+    }
+
+    return JSON.stringify(value)
+  }
+
+  return "No additional details available."
+}
+
+function riskColor(level?: string) {
+  switch (level?.toLowerCase()) {
     case "high":
     case "critical":
-      return "bg-red-500/10 text-red-600 border-red-500/20"
+      return "text-red-500"
     case "medium":
     case "moderate":
-      return "bg-amber-500/10 text-amber-600 border-amber-500/20"
+      return "text-amber-500"
     case "low":
-    case "safe":
-      return "bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
+      return "text-green-500"
     default:
-      return "bg-muted text-muted-foreground border-border"
+      return "text-muted-foreground"
   }
 }
 
-export default function QrAnalysisPage() {
-  const fileInputRef = useRef<HTMLInputElement>(null)
+function riskBackground(level?: string) {
+  switch (level?.toLowerCase()) {
+    case "high":
+    case "critical":
+      return "bg-red-500/10 border-red-500/30"
+    case "medium":
+    case "moderate":
+      return "bg-amber-500/10 border-amber-500/30"
+    case "low":
+      return "bg-green-500/10 border-green-500/30"
+    default:
+      return "bg-muted border-border"
+  }
+}
+
+export default function QRAnalysisPage() {
   const videoRef = useRef<HTMLVideoElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const animationRef = useRef<number | null>(null)
-  const previewUrlRef = useRef<string | null>(null)
-  const scanActiveRef = useRef(false)
+  const scanningRef = useRef(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const [preview, setPreview] = useState("")
   const [fileName, setFileName] = useState("")
   const [decoded, setDecoded] = useState("")
-  const [error, setError] = useState("")
-  const [cameraError, setCameraError] = useState("")
+  const [scanMethod, setScanMethod] = useState<ScanMethod>("Image Upload")
+
   const [cameraActive, setCameraActive] = useState(false)
+  const [cameraError, setCameraError] = useState("")
+  const [error, setError] = useState("")
+
   const [readingImage, setReadingImage] = useState(false)
   const [analyzing, setAnalyzing] = useState(false)
+
   const [report, setReport] = useState<AnalysisReport | null>(null)
 
-  const stopCamera = useCallback(() => {
-    scanActiveRef.current = false
+  function stopCamera() {
+    scanningRef.current = false
 
     if (animationRef.current !== null) {
       cancelAnimationFrame(animationRef.current)
@@ -101,91 +139,83 @@ export default function QrAnalysisPage() {
     streamRef.current = null
 
     if (videoRef.current) {
-      videoRef.current.pause()
       videoRef.current.srcObject = null
     }
 
     setCameraActive(false)
-  }, [])
-
-  const clearPreview = useCallback(() => {
-    if (previewUrlRef.current) {
-      URL.revokeObjectURL(previewUrlRef.current)
-      previewUrlRef.current = null
-    }
-
-    setPreview("")
-  }, [])
+  }
 
   useEffect(() => {
     return () => {
-      scanActiveRef.current = false
+      scanningRef.current = false
 
       if (animationRef.current !== null) {
         cancelAnimationFrame(animationRef.current)
       }
 
       streamRef.current?.getTracks().forEach((track) => track.stop())
-
-      if (previewUrlRef.current) {
-        URL.revokeObjectURL(previewUrlRef.current)
-      }
     }
   }, [])
 
+  function handleDecodedValue(value: string, method: ScanMethod) {
+    stopCamera()
+    setDecoded(value)
+    setScanMethod(method)
+    setReport(null)
+    setError("")
+  }
+
   async function handleFile(file?: File) {
     if (!file) return
-
-    stopCamera()
-    clearPreview()
 
     setError("")
     setCameraError("")
     setDecoded("")
     setReport(null)
-    setFileName("")
+    stopCamera()
 
     if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
       setError("Please upload a PNG, JPG, or WebP image.")
       return
     }
 
-    if (file.size > MAX_FILE_SIZE) {
-      setError("Image size must be 5 MB or less.")
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Image size must be less than 5 MB.")
       return
     }
 
     setReadingImage(true)
 
+    const objectUrl = URL.createObjectURL(file)
+    setPreview(objectUrl)
+    setFileName(file.name)
+
     try {
-      const imageUrl = URL.createObjectURL(file)
-      previewUrlRef.current = imageUrl
+      const image = new Image()
 
-      setPreview(imageUrl)
-      setFileName(file.name)
+      image.src = objectUrl
 
-      const bitmap = await createImageBitmap(file)
-
-      if (bitmap.width > 6000 || bitmap.height > 6000) {
-        bitmap.close()
-        throw new Error("Image dimensions are too large.")
-      }
-
-      const canvas = document.createElement("canvas")
-      canvas.width = bitmap.width
-      canvas.height = bitmap.height
-
-      const context = canvas.getContext("2d", {
-        willReadFrequently: true,
+      await new Promise<void>((resolve, reject) => {
+        image.onload = () => resolve()
+        image.onerror = () => reject(new Error("Unable to read image."))
       })
 
+      const canvas = document.createElement("canvas")
+      const context = canvas.getContext("2d")
+
       if (!context) {
-        bitmap.close()
-        throw new Error("Could not process the image.")
+        throw new Error("Could not process the uploaded image.")
       }
 
-      context.drawImage(bitmap, 0, 0)
-      bitmap.close()
+      const scale = Math.min(
+        1,
+        1200 / Math.max(image.naturalWidth, image.naturalHeight)
+      )
+
+      canvas.width = Math.round(image.naturalWidth * scale)
+      canvas.height = Math.round(image.naturalHeight * scale)
+
+      context.drawImage(image, 0, 0, canvas.width, canvas.height)
 
       const imageData = context.getImageData(0, 0, canvas.width, canvas.height)
 
@@ -193,18 +223,14 @@ export default function QrAnalysisPage() {
         inversionAttempts: "attemptBoth",
       })
 
-      if (!result?.data) {
-        throw new Error(
-          "No QR code found. Upload a clearer image with the entire QR code visible."
-        )
+      if (!result) {
+        throw new Error("No QR code was detected in this image.")
       }
 
-      setDecoded(result.data)
+      handleDecodedValue(result.data, "Image Upload")
     } catch (err) {
-      clearPreview()
-      setFileName("")
       setError(
-        err instanceof Error ? err.message : "Unable to read this QR code."
+        err instanceof Error ? err.message : "Unable to scan this image."
       )
     } finally {
       setReadingImage(false)
@@ -216,17 +242,14 @@ export default function QrAnalysisPage() {
     setCameraError("")
     setDecoded("")
     setReport(null)
-    clearPreview()
-    setFileName("")
+    stopCamera()
 
     if (!navigator.mediaDevices?.getUserMedia) {
       setCameraError(
-        "Camera access requires HTTPS or localhost and a supported browser."
+        "Camera access is unavailable. Open this page using HTTPS or localhost."
       )
       return
     }
-
-    stopCamera()
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -243,14 +266,15 @@ export default function QrAnalysisPage() {
       const video = videoRef.current
 
       if (!video) {
-        stopCamera()
         throw new Error("Camera preview could not be initialized.")
       }
 
       video.srcObject = stream
-      video.setAttribute("playsinline", "true")
-
       await video.play()
+
+      setCameraActive(true)
+      scanningRef.current = true
+      setScanMethod("Camera")
 
       const canvas = document.createElement("canvas")
       const context = canvas.getContext("2d", {
@@ -258,63 +282,52 @@ export default function QrAnalysisPage() {
       })
 
       if (!context) {
-        stopCamera()
-        throw new Error("Could not initialize the QR scanner.")
+        throw new Error("Could not initialize QR scanner.")
       }
-
-      scanActiveRef.current = true
-      setCameraActive(true)
 
       let frameCount = 0
 
       const scanFrame = () => {
-        if (!scanActiveRef.current) return
+        if (!scanningRef.current || !videoRef.current) return
 
         const currentVideo = videoRef.current
 
         if (
-          !currentVideo ||
-          currentVideo.readyState < HTMLMediaElement.HAVE_CURRENT_DATA
+          currentVideo.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA &&
+          currentVideo.videoWidth > 0 &&
+          currentVideo.videoHeight > 0
         ) {
-          animationRef.current = requestAnimationFrame(scanFrame)
-          return
-        }
+          frameCount++
 
-        frameCount += 1
+          if (frameCount % 2 === 0) {
+            const scale = Math.min(
+              1,
+              900 / Math.max(currentVideo.videoWidth, currentVideo.videoHeight)
+            )
 
-        // Scan every second frame to reduce mobile CPU usage.
-        if (frameCount % 2 === 0) {
-          animationRef.current = requestAnimationFrame(scanFrame)
-          return
-        }
+            canvas.width = Math.round(currentVideo.videoWidth * scale)
+            canvas.height = Math.round(currentVideo.videoHeight * scale)
 
-        const width = currentVideo.videoWidth
-        const height = currentVideo.videoHeight
+            context.drawImage(currentVideo, 0, 0, canvas.width, canvas.height)
 
-        if (width > 0 && height > 0) {
-          const scale = Math.min(1, 900 / Math.max(width, height))
-          const scanWidth = Math.round(width * scale)
-          const scanHeight = Math.round(height * scale)
+            const imageData = context.getImageData(
+              0,
+              0,
+              canvas.width,
+              canvas.height
+            )
 
-          canvas.width = scanWidth
-          canvas.height = scanHeight
+            const result = jsQR(
+              imageData.data,
+              imageData.width,
+              imageData.height,
+              { inversionAttempts: "attemptBoth" }
+            )
 
-          context.drawImage(currentVideo, 0, 0, scanWidth, scanHeight)
-
-          const imageData = context.getImageData(0, 0, scanWidth, scanHeight)
-
-          const result = jsQR(
-            imageData.data,
-            imageData.width,
-            imageData.height,
-            { inversionAttempts: "attemptBoth" }
-          )
-
-          if (result?.data) {
-            scanActiveRef.current = false
-            setDecoded(result.data)
-            stopCamera()
-            return
+            if (result) {
+              handleDecodedValue(result.data, "Camera")
+              return
+            }
           }
         }
 
@@ -325,28 +338,32 @@ export default function QrAnalysisPage() {
     } catch (err) {
       stopCamera()
 
-      if (err instanceof Error && err.name === "NotAllowedError") {
+      const cameraError = err as Error
+
+      if (cameraError.name === "NotAllowedError") {
         setCameraError(
-          "Camera permission denied. Allow camera access in your browser settings."
+          "Camera permission was denied. Allow camera access in your browser settings."
         )
-      } else if (err instanceof Error && err.name === "NotFoundError") {
+      } else if (cameraError.name === "NotFoundError") {
         setCameraError("No camera was found on this device.")
-      } else if (err instanceof Error && err.name === "NotReadableError") {
-        setCameraError(
-          "Your camera may already be in use by another application."
-        )
       } else {
-        setCameraError(
-          err instanceof Error ? err.message : "Could not start the camera."
-        )
+        setCameraError(cameraError.message || "Unable to start the camera.")
       }
     }
   }
 
   async function analyzeQrUrl() {
-    const url = decoded.trim()
+    if (!decoded.trim()) return
 
-    if (!isWebUrl(url)) {
+    let url: URL
+
+    try {
+      url = new URL(decoded.trim())
+
+      if (!["http:", "https:"].includes(url.protocol)) {
+        throw new Error()
+      }
+    } catch {
       setError("This QR code does not contain a valid HTTP or HTTPS URL.")
       return
     }
@@ -362,89 +379,122 @@ export default function QrAnalysisPage() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ text: url }),
+        body: JSON.stringify({
+          text: decoded.trim(),
+          scanMethod,
+        }),
       })
 
-      const data = await response.json().catch(() => ({}))
+      const data = await response.json()
 
       if (!response.ok) {
         throw new Error(data.error || data.message || "QR analysis failed.")
       }
 
-      const result = data.report || data.analysis
+      const result = data.report as AnalysisReport | undefined
 
-      if (!result || typeof result !== "object") {
-        throw new Error("The server returned an invalid analysis report.")
+      if (!result) {
+        throw new Error("The server returned an empty report.")
       }
 
-      setReport(result as AnalysisReport)
+      setReport({
+        ...result,
+        analysisId: data.analysisId || result.analysisId,
+      })
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Could not analyze this QR code."
+        err instanceof Error
+          ? err.message
+          : "Something went wrong while analyzing the QR code."
       )
     } finally {
       setAnalyzing(false)
     }
   }
 
-  async function copyDecoded() {
-    try {
-      await navigator.clipboard.writeText(decoded)
-    } catch {
-      setError("Unable to copy. Please select and copy the text manually.")
-    }
-  }
-
   function resetScanner() {
     stopCamera()
-    clearPreview()
 
-    setDecoded("")
+    if (preview) URL.revokeObjectURL(preview)
+
+    setPreview("")
     setFileName("")
+    setDecoded("")
+    setReport(null)
     setError("")
     setCameraError("")
-    setReport(null)
-    setAnalyzing(false)
-    setReadingImage(false)
+    setScanMethod("Image Upload")
 
     if (fileInputRef.current) {
       fileInputRef.current.value = ""
     }
   }
 
-  const isUrl = isWebUrl(decoded.trim())
-  const score = typeof report?.score === "number" ? report.score : null
+  const score = Math.min(100, Math.max(0, report?.score ?? 0))
+  const findings = report?.indicators ?? []
+  const recommendations = report?.recommendedActions ?? []
+  const limitations = report?.limitations ?? []
 
-  const findings = Array.isArray(report?.indicators) ? report.indicators : []
-
-  const actions = Array.isArray(report?.recommendedActions)
-    ? report.recommendedActions
-    : []
+  const analyzedDate = report?.analyzedAt
+    ? new Date(report.analyzedAt).toLocaleString()
+    : "Not provided"
 
   return (
-    <div className="space-y-8">
-      <header>
-        <div className="flex items-center gap-3">
-          <div className="rounded-xl bg-primary/10 p-3 text-primary">
-            <QrCode className="h-7 w-7" />
+    <div className="mx-auto max-w-6xl space-y-8 p-4 md:p-8">
+      {/* Header */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <div className="mb-2 flex items-center gap-2 text-sm text-muted-foreground">
+            <QrCode size={17} />
+            Dashboard / QR Code Analysis
           </div>
 
+          <h1 className="text-3xl font-bold tracking-tight">
+            QR Code Analysis
+          </h1>
+
+          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+            Scan a QR code, inspect its decoded URL, and analyze potential
+            security threats before visiting it.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm">
+          <ShieldCheck size={17} className="text-green-500" />
+          Local QR decoding
+        </div>
+      </div>
+
+      {/* Scanner */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="space-y-5 rounded-2xl border bg-card p-5">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">
-              QR Code Analysis
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              Scan QR codes and identify potentially dangerous links.
+            <h2 className="text-lg font-semibold">Scan your QR code</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Upload a QR image or use your device camera.
             </p>
           </div>
-        </div>
-      </header>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-        <section className="space-y-5 rounded-2xl border border-border bg-card p-6">
-          <div className="flex items-center gap-2">
-            <ScanLine className="h-5 w-5 text-primary" />
-            <h2 className="font-semibold">QR Scanner</h2>
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={readingImage || analyzing}
+              className="flex items-center justify-center gap-2 rounded-xl border p-3 text-sm font-medium transition hover:bg-muted disabled:opacity-50"
+            >
+              <Upload size={17} />
+              Upload image
+            </button>
+
+            <button
+              type="button"
+              onClick={cameraActive ? stopCamera : startCamera}
+              disabled={readingImage || analyzing}
+              className="flex items-center justify-center gap-2 rounded-xl bg-primary p-3 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-50"
+            >
+              {cameraActive ? <X size={17} /> : <Camera size={17} />}
+              {cameraActive ? "Stop camera" : "Use camera"}
+            </button>
           </div>
 
           <input
@@ -452,363 +502,427 @@ export default function QrAnalysisPage() {
             type="file"
             accept="image/png,image/jpeg,image/webp"
             className="hidden"
-            onChange={(event) => {
-              void handleFile(event.target.files?.[0])
-            }}
+            onChange={(event) => handleFile(event.target.files?.[0])}
           />
 
-          {!preview && (
-            <button
-              type="button"
-              disabled={readingImage}
-              onClick={() => fileInputRef.current?.click()}
-              className="flex min-h-52 w-full flex-col items-center justify-center rounded-xl border-2 border-dashed border-border bg-muted/30 p-6 text-center transition hover:border-primary hover:bg-primary/5 disabled:opacity-60"
-            >
-              {readingImage ? (
-                <Loader2 className="mb-4 h-10 w-10 animate-spin text-primary" />
-              ) : (
-                <Upload className="mb-4 h-10 w-10 text-muted-foreground" />
-              )}
+          {/* Camera preview */}
+          <div className="relative overflow-hidden rounded-xl border bg-black">
+            <video
+              ref={videoRef}
+              autoPlay
+              muted
+              playsInline
+              className={`aspect-video w-full object-cover ${
+                cameraActive ? "block" : "hidden"
+              }`}
+            />
 
-              <span className="font-semibold">
-                {readingImage ? "Reading QR code..." : "Upload QR image"}
-              </span>
+            {!cameraActive && preview ? (
+              <img
+                src={preview}
+                alt="Uploaded QR code"
+                className="max-h-80 w-full object-contain"
+              />
+            ) : null}
 
-              <span className="mt-2 text-sm text-muted-foreground">
-                PNG, JPG or WebP · Maximum 5 MB
-              </span>
-            </button>
+            {!cameraActive && !preview && (
+              <div className="flex aspect-video flex-col items-center justify-center gap-3 text-white">
+                <QrCode size={55} className="opacity-70" />
+                <p className="text-sm text-white/70">
+                  Your QR code preview will appear here.
+                </p>
+              </div>
+            )}
+
+            {cameraActive && (
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                <div className="h-48 w-48 rounded-2xl border-2 border-green-400 shadow-[0_0_0_999px_rgba(0,0,0,0.25)]" />
+              </div>
+            )}
+          </div>
+
+          {cameraActive && (
+            <p className="text-center text-sm text-muted-foreground">
+              Point your rear camera at the QR code.
+            </p>
           )}
 
-          {preview && (
-            <div className="space-y-3">
-              <div className="flex min-h-52 items-center justify-center rounded-xl bg-muted/30 p-4">
-                <img
-                  src={preview}
-                  alt="Uploaded QR code"
-                  className="max-h-72 max-w-full rounded-lg object-contain"
-                />
-              </div>
-
-              <p className="truncate text-sm text-muted-foreground">
-                {fileName}
-              </p>
+          {fileName && (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <FileImage size={16} />
+              {fileName}
             </div>
           )}
 
-          <div className="flex items-center gap-3">
-            <div className="h-px flex-1 bg-border" />
-            <span className="text-xs text-muted-foreground">OR</span>
-            <div className="h-px flex-1 bg-border" />
-          </div>
-
-          <button
-            type="button"
-            onClick={() => {
-              if (cameraActive) {
-                stopCamera()
-              } else {
-                void startCamera()
-              }
-            }}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-primary px-5 py-3 font-semibold text-primary transition hover:bg-primary/5"
-          >
-            {cameraActive ? (
-              <>
-                <X className="h-5 w-5" />
-                Stop camera
-              </>
-            ) : (
-              <>
-                <Camera className="h-5 w-5" />
-                Scan using mobile camera
-              </>
-            )}
-          </button>
+          {readingImage && (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Loader2 size={16} className="animate-spin" />
+              Reading QR code...
+            </div>
+          )}
 
           {cameraError && (
-            <div className="flex items-start gap-2 rounded-xl border border-red-500/20 bg-red-500/5 p-3 text-sm text-red-600">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+            <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-500">
               {cameraError}
             </div>
           )}
 
-          <div className={cameraActive ? "space-y-3" : "hidden"}>
-            <div className="relative overflow-hidden rounded-xl bg-black">
-              <video
-                ref={videoRef}
-                autoPlay
-                muted
-                playsInline
-                className="max-h-[420px] min-h-64 w-full object-cover"
-              />
-
-              <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                <div className="h-52 w-52 max-w-[75vw] rounded-2xl border-2 border-emerald-400 shadow-[0_0_0_999px_rgba(0,0,0,0.35)]" />
-              </div>
-            </div>
-
-            <p className="text-center text-sm text-muted-foreground">
-              Position the QR code inside the scanning frame.
-            </p>
-          </div>
-
           {error && (
-            <div className="flex items-start gap-2 rounded-xl border border-red-500/20 bg-red-500/5 p-4 text-sm text-red-600">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+            <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-500">
               {error}
             </div>
           )}
+
+          <div className="rounded-lg bg-muted/50 p-3 text-xs leading-relaxed text-muted-foreground">
+            QR decoding happens in your browser. The decoded URL is sent to
+            SURAKXIT only when you choose to analyze it. The scanner does not
+            automatically open the destination.
+          </div>
         </section>
 
-        <aside className="space-y-4">
-          <div className="rounded-2xl border border-border bg-card p-5">
-            <div className="mb-3 flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5 text-primary" />
-              <h3 className="font-semibold">Security checks</h3>
-            </div>
-
-            <ul className="space-y-3 text-sm text-muted-foreground">
-              <li className="flex gap-2">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />
-                QR content extraction
-              </li>
-              <li className="flex gap-2">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />
-                Suspicious URL detection
-              </li>
-              <li className="flex gap-2">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />
-                Gemini and local threat analysis
-              </li>
-              <li className="flex gap-2">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />
-                Security recommendations
-              </li>
-            </ul>
-          </div>
-
-          <div className="rounded-2xl border border-amber-500/20 bg-amber-500/5 p-5">
-            <div className="mb-2 flex items-center gap-2 text-amber-600">
-              <ShieldAlert className="h-5 w-5" />
-              <h3 className="font-semibold">Stay protected</h3>
-            </div>
-
-            <p className="text-sm leading-6 text-muted-foreground">
-              Never enter passwords or payment information on an unfamiliar
-              website opened through a QR code. SAJAG does not automatically
-              open scanned links.
+        {/* Decoded result */}
+        <section className="space-y-5 rounded-2xl border bg-card p-5">
+          <div>
+            <h2 className="text-lg font-semibold">Decoded QR content</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Check the decoded content before requesting a security analysis.
             </p>
           </div>
-        </aside>
-      </div>
 
-      {decoded && (
-        <section className="space-y-5 rounded-2xl border border-border bg-card p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <div className="mb-1 flex items-center gap-2">
-                <CheckCircle2 className="h-5 w-5 text-emerald-600" />
-                <h2 className="text-lg font-semibold">QR decoded</h2>
+          {decoded ? (
+            <>
+              <div className="rounded-xl border p-4">
+                <div className="mb-2 flex items-center gap-2 text-sm font-medium">
+                  <CheckCircle2 size={17} className="text-green-500" />
+                  QR code successfully decoded
+                </div>
+
+                <p className="text-sm leading-relaxed break-all">{decoded}</p>
               </div>
-              <p className="text-sm text-muted-foreground">
-                Review the extracted content before proceeding.
-              </p>
-            </div>
 
-            <button
-              type="button"
-              onClick={() => void copyDecoded()}
-              className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm hover:bg-muted"
-            >
-              <Copy className="h-4 w-4" />
-              Copy
-            </button>
-          </div>
+              <div className="space-y-2 text-sm">
+                <div className="flex justify-between gap-3">
+                  <span className="text-muted-foreground">Scan method</span>
+                  <span className="font-medium">{scanMethod}</span>
+                </div>
 
-          <div className="rounded-xl bg-muted/50 p-4">
-            <div className="mb-2 flex items-center gap-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-              {isUrl ? (
-                <Link2 className="h-4 w-4" />
-              ) : (
-                <FileText className="h-4 w-4" />
-              )}
-              {isUrl ? "Extracted URL" : "Extracted text"}
-            </div>
+                <div className="flex justify-between gap-3">
+                  <span className="text-muted-foreground">Content type</span>
+                  <span className="font-medium">
+                    {/^https?:\/\//i.test(decoded.trim())
+                      ? "Web URL"
+                      : "Other content"}
+                  </span>
+                </div>
+              </div>
 
-            <p className="text-sm leading-6 break-all">{decoded}</p>
-          </div>
-
-          {isUrl ? (
-            <div className="flex flex-wrap items-center gap-3">
               <button
                 type="button"
-                onClick={() => void analyzeQrUrl()}
-                disabled={analyzing}
-                className="flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:opacity-60"
+                onClick={analyzeQrUrl}
+                disabled={analyzing || !/^https?:\/\//i.test(decoded.trim())}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary p-3 font-medium text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {analyzing ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <>
+                    <Loader2 size={18} className="animate-spin" />
+                    Analyzing URL...
+                  </>
                 ) : (
-                  <ShieldCheck className="h-4 w-4" />
+                  <>
+                    <ShieldCheck size={18} />
+                    Analyze QR URL
+                  </>
                 )}
-                {analyzing ? "Analyzing..." : "Analyze with SAJAG"}
               </button>
 
-              <span className="text-xs text-muted-foreground">
-                The URL will not be opened automatically.
-              </span>
-            </div>
+              {!/^https?:\/\//i.test(decoded.trim()) && (
+                <p className="text-xs text-muted-foreground">
+                  This QR code does not contain a web URL, so URL threat
+                  analysis is unavailable.
+                </p>
+              )}
+            </>
           ) : (
-            <div className="rounded-xl border border-border p-4 text-sm text-muted-foreground">
-              This QR code does not contain an HTTP or HTTPS URL. Its content
-              was decoded locally and has not been sent to the backend.
+            <div className="flex min-h-64 flex-col items-center justify-center gap-3 text-center text-muted-foreground">
+              <QrCode size={45} className="opacity-40" />
+              <p className="text-sm">
+                Scan or upload a QR code to see its decoded content.
+              </p>
             </div>
           )}
-
-          <button
-            type="button"
-            onClick={resetScanner}
-            className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-          >
-            <RefreshCw className="h-4 w-4" />
-            Scan another QR code
-          </button>
         </section>
-      )}
+      </div>
 
+      {/* Report */}
       {report && (
-        <section className="space-y-6 rounded-2xl border border-border bg-card p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <section className="space-y-6 rounded-2xl border bg-card p-5 md:p-7">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="text-xl font-bold">Security analysis report</h2>
-              <p className="text-sm text-muted-foreground">
-                SAJAG QR code URL analysis
+              <div className="flex items-center gap-2">
+                <ShieldAlert size={21} />
+                <h2 className="text-xl font-bold">QR Security Report</h2>
+              </div>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Your QR code security assessment.
               </p>
             </div>
 
-            {report.riskLevel && (
-              <span
-                className={`rounded-full border px-3 py-1.5 text-sm font-semibold capitalize ${riskClass(report.riskLevel)}`}
-              >
-                {report.riskLevel} risk
-              </span>
-            )}
+            <span
+              className={`w-fit rounded-lg border px-3 py-1.5 text-sm font-semibold ${riskBackground(
+                report.riskLevel
+              )} ${riskColor(report.riskLevel)}`}
+            >
+              {(report.riskLevel || "Unknown").toUpperCase()} RISK
+            </span>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div className="rounded-xl bg-muted/50 p-4">
+          {/* Risk overview */}
+          <div className="grid gap-4 md:grid-cols-3">
+            <div className="rounded-xl border p-4">
               <p className="text-sm text-muted-foreground">Risk score</p>
-              <p className="mt-2 text-3xl font-bold tabular-nums">
-                {score === null ? "—" : `${score}/100`}
-              </p>
+              <div className="mt-2 flex items-baseline gap-2">
+                <span className="text-4xl font-bold tabular-nums">{score}</span>
+                <span className="text-sm text-muted-foreground">/ 100</span>
+              </div>
+
+              <div className="mt-4 h-2 overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full rounded-full bg-primary transition-all"
+                  style={{ width: `${score}%` }}
+                />
+              </div>
             </div>
 
-            <div className="rounded-xl bg-muted/50 p-4">
-              <p className="text-sm text-muted-foreground">Risk level</p>
-              <p className="mt-2 text-xl font-bold capitalize">
-                {report.riskLevel || "Unknown"}
+            <div className="rounded-xl border p-4">
+              <p className="text-sm text-muted-foreground">Analysis engine</p>
+              <p className="mt-3 text-lg font-semibold">
+                {report.engineMode || "Local analysis"}
               </p>
+              {report.modelUsed && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Model: {report.modelUsed}
+                </p>
+              )}
             </div>
 
-            <div className="rounded-xl bg-muted/50 p-4">
-              <p className="text-sm text-muted-foreground">Engine mode</p>
-              <p className="mt-2 text-sm font-semibold break-words">
-                {report.engineMode || "SAJAG"}
+            <div className="rounded-xl border p-4">
+              <p className="text-sm text-muted-foreground">Confidence</p>
+              <p className="mt-3 text-3xl font-bold">
+                {typeof report.confidence === "number"
+                  ? `${Math.round(report.confidence * 100)}%`
+                  : "N/A"}
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Model-reported confidence, if available.
               </p>
             </div>
           </div>
 
-          {report.summary && (
-            <div>
-              <h3 className="mb-2 font-semibold">Summary</h3>
-              <p className="text-sm leading-7 text-muted-foreground">
-                {report.summary}
-              </p>
+          {/* Scan information */}
+          <div>
+            <h3 className="mb-3 font-semibold">Scan information</h3>
+
+            <div className="grid gap-3 rounded-xl border p-4 text-sm sm:grid-cols-2">
+              <div>
+                <p className="text-muted-foreground">Analysis ID</p>
+                <p className="mt-1 font-mono text-xs break-all">
+                  {report.analysisId || "Not provided"}
+                </p>
+              </div>
+
+              <div>
+                <p className="text-muted-foreground">Scan method</p>
+                <p className="mt-1 font-medium">
+                  {report.scanMethod || scanMethod}
+                </p>
+              </div>
+
+              <div>
+                <p className="text-muted-foreground">Analysis date</p>
+                <p className="mt-1 flex items-center gap-2 font-medium">
+                  <Clock size={14} />
+                  {analyzedDate}
+                </p>
+              </div>
+
+              <div>
+                <p className="text-muted-foreground">Analysis type</p>
+                <p className="mt-1 font-medium">QR Code URL Analysis</p>
+              </div>
             </div>
-          )}
+          </div>
 
-          {findings.length > 0 && (
-            <div>
-              <h3 className="mb-3 font-semibold">
-                Security findings ({findings.length})
-              </h3>
+          {/* Destination */}
+          <div>
+            <h3 className="mb-3 font-semibold">QR destination</h3>
 
+            <div className="rounded-xl border bg-muted/30 p-4 text-sm break-all">
+              {report.extractedUrl || decoded}
+            </div>
+          </div>
+
+          {/* Summary */}
+          <div>
+            <h3 className="mb-3 font-semibold">Analysis summary</h3>
+            <p className="rounded-xl border p-4 text-sm leading-relaxed text-muted-foreground">
+              {report.summary ||
+                "No summary was returned by the analysis engine."}
+            </p>
+          </div>
+
+          {/* Findings */}
+          <div>
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="font-semibold">Threat findings</h3>
+              <span className="text-xs text-muted-foreground">
+                {findings.length} finding(s)
+              </span>
+            </div>
+
+            {findings.length > 0 ? (
               <div className="space-y-3">
-                {findings.map((item, index) => (
-                  <div
-                    key={index}
-                    className="rounded-xl border border-border p-4"
-                  >
+                {findings.map((finding, index) => (
+                  <div key={index} className="rounded-xl border p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="font-medium">
-                        {item.name || item.title || `Finding ${index + 1}`}
+                        {finding.title ||
+                          finding.type ||
+                          finding.category ||
+                          `Finding ${index + 1}`}
                       </p>
 
-                      {item.severity && (
+                      {finding.severity && (
                         <span
-                          className={`rounded-full border px-2.5 py-1 text-xs font-semibold capitalize ${riskClass(item.severity)}`}
+                          className={`rounded-md border px-2 py-1 text-xs font-semibold ${riskBackground(
+                            finding.severity
+                          )} ${riskColor(finding.severity)}`}
                         >
-                          {item.severity}
+                          {finding.severity.toUpperCase()}
                         </span>
                       )}
                     </div>
 
-                    {(item.description || item.evidence) && (
-                      <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                        {item.description || item.evidence}
+                    {finding.description && (
+                      <p className="mt-2 text-sm text-muted-foreground">
+                        {finding.description}
                       </p>
                     )}
 
-                    {item.recommendation && (
+                    {finding.explanation && (
+                      <div className="mt-3">
+                        <p className="text-xs font-semibold text-muted-foreground uppercase">
+                          Explanation
+                        </p>
+                        <p className="mt-1 text-sm">{finding.explanation}</p>
+                      </div>
+                    )}
+
+                    {finding.evidence && (
+                      <div className="mt-3 rounded-lg bg-muted/50 p-3">
+                        <p className="text-xs font-semibold text-muted-foreground uppercase">
+                          Evidence
+                        </p>
+                        <p className="mt-1 text-sm break-all">
+                          {finding.evidence}
+                        </p>
+                      </div>
+                    )}
+
+                    {finding.recommendation && (
                       <p className="mt-3 text-sm">
-                        <strong>Recommendation: </strong>
-                        {item.recommendation}
+                        <span className="font-semibold">Recommendation: </span>
+                        {finding.recommendation}
                       </p>
                     )}
                   </div>
                 ))}
               </div>
-            </div>
-          )}
+            ) : (
+              <p className="rounded-xl border p-4 text-sm text-muted-foreground">
+                No specific threat indicators were returned. This does not
+                guarantee that the destination is safe.
+              </p>
+            )}
+          </div>
 
-          {actions.length > 0 && (
-            <div>
-              <h3 className="mb-3 font-semibold">Recommended actions</h3>
+          {/* Recommendations */}
+          <div>
+            <h3 className="mb-3 font-semibold">Recommended actions</h3>
+
+            {recommendations.length > 0 ? (
               <ul className="space-y-2">
-                {actions.map((action, index) => (
+                {recommendations.map((action, index) => (
                   <li
                     key={index}
-                    className="flex gap-2 text-sm text-muted-foreground"
+                    className="flex gap-3 rounded-lg border p-3 text-sm"
                   >
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                    {action}
+                    <CheckCircle2
+                      size={17}
+                      className="mt-0.5 shrink-0 text-green-500"
+                    />
+                    <span>{readable(action)}</span>
                   </li>
                 ))}
               </ul>
-            </div>
-          )}
-
-          {Array.isArray(report.limitations) &&
-            report.limitations.length > 0 && (
-              <div className="rounded-xl bg-muted/50 p-4">
-                <h3 className="mb-2 font-semibold">Limitations</h3>
-                <ul className="list-inside list-disc space-y-1 text-sm text-muted-foreground">
-                  {report.limitations.map((item, index) => (
-                    <li key={index}>{item}</li>
-                  ))}
-                </ul>
-              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                No additional recommendations were returned.
+              </p>
             )}
+          </div>
 
-          <button
-            type="button"
-            onClick={resetScanner}
-            className="flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm hover:bg-muted"
-          >
-            <RefreshCw className="h-4 w-4" />
-            Scan another QR code
-          </button>
+          {/* Limitations */}
+          <div>
+            <h3 className="mb-3 font-semibold">Analysis limitations</h3>
+
+            {limitations.length > 0 ? (
+              <ul className="space-y-2">
+                {limitations.map((limitation, index) => (
+                  <li
+                    key={index}
+                    className="rounded-lg border p-3 text-sm text-muted-foreground"
+                  >
+                    {readable(limitation)}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                No additional limitations were returned.
+              </p>
+            )}
+          </div>
+
+          <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4">
+            <p className="text-sm font-semibold">Security disclaimer</p>
+            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+              {report.disclaimer ||
+                "This report is an automated assessment, not a guarantee of safety. The destination website has not necessarily been opened or fully inspected. Verify the domain independently before entering passwords, payment details, or personal information."}
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-3 border-t pt-5 sm:flex-row">
+            <button
+              type="button"
+              onClick={resetScanner}
+              className="flex items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-medium hover:bg-muted"
+            >
+              <RefreshCw size={16} />
+              Scan another QR code
+            </button>
+
+            {report.extractedUrl && (
+              <a
+                href={report.extractedUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-medium hover:bg-muted"
+              >
+                <ExternalLink size={16} />
+                Open destination (at your own risk)
+              </a>
+            )}
+          </div>
         </section>
       )}
     </div>

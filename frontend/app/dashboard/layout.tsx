@@ -43,7 +43,6 @@ const navigation = [
       },
       { label: "Analysis History", href: "/dashboard/history", icon: History },
       { label: "Reports", href: "/dashboard/reports", icon: FileText },
-      { label: "Notifications", href: "/dashboard/notifications", icon: Bell },
     ],
   },
   {
@@ -76,7 +75,7 @@ export default function DashboardLayout({
         >
           <Image
             src="/logo.jpeg"
-            alt="SAJAG Logo"
+            alt="SURAKXIT Logo"
             width={300}
             height={120}
             priority
@@ -121,7 +120,7 @@ export default function DashboardLayout({
 
         <div className="border-t border-border p-4">
           <p className="text-xs text-muted-foreground">
-            SAJAG Security Platform
+            SURAKXIT Security Platform
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
             Protect yourself. Stay aware.
@@ -133,7 +132,7 @@ export default function DashboardLayout({
         <header className="sticky top-0 z-30 flex h-16 items-center border-b border-border bg-background/95 px-6 backdrop-blur">
           <div className="flex items-center gap-2 md:hidden">
             <ShieldCheck className="h-7 w-7 text-primary" />
-            <span className="font-bold tracking-widest">SAJAG</span>
+            <span className="font-bold tracking-widest">SURAKXIT</span>
           </div>
 
           <p className="hidden text-sm text-muted-foreground md:block">

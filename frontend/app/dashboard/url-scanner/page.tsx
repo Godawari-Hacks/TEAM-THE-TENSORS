@@ -258,7 +258,7 @@ export default function URLScannerPage() {
           <h3 className="font-semibold">Analyzing URL</h3>
 
           <p className="mt-2 text-sm text-muted-foreground">
-            Processing the submitted URL through the SAJAG analysis engine.
+            Processing the submitted URL through the SURAKXIT analysis engine.
           </p>
         </div>
       )}

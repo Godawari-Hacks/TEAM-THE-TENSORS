@@ -233,7 +233,7 @@ export default function DigitalFootprintPage() {
 
           <div>
             <p className="text-xs font-semibold tracking-[0.2em] text-primary uppercase">
-              SAJAG INTELLIGENCE
+              SURAKXIT INTELLIGENCE
             </p>
             <h1 className="text-2xl font-bold sm:text-3xl">
               Personal Digital Footprint
@@ -327,7 +327,7 @@ export default function DigitalFootprintPage() {
 
               <div className="rounded-xl border border-primary/20 bg-primary/5 p-3 text-xs leading-5 text-muted-foreground">
                 Some social platforms restrict automated access or require
-                login. SAJAG cannot access private profiles, private posts, or
+                login. SURAKXIT cannot access private profiles, private posts, or
                 content behind authentication.
               </div>
             </div>

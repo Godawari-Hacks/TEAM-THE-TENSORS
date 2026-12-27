@@ -184,7 +184,7 @@ function getTimeout() {
 
 function getScreenshotPrompt(additionalText) {
   return `
-You are SAJAG, a personal digital privacy analysis assistant.
+You are SURAKXIT, a personal digital privacy analysis assistant.
 
 Analyze the uploaded social media screenshot.
 
@@ -262,7 +262,7 @@ function getPublicPrompt(profile) {
   };
 
   return `
-You are SAJAG, a personal digital footprint privacy analyzer.
+You are SURAKXIT, a personal digital footprint privacy analyzer.
 
 Analyze the supplied publicly accessible webpage content.
 
